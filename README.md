@@ -9,35 +9,66 @@ Phát triển tiếp từ ứng dụng Tailscale Demo của Bài 04: vẫn dùng
 | Định danh đầu mọi gói | `G031` (4 byte ASCII) |
 | Tỉ lệ mất gói khi đo | 5% |
 
-Các giá trị này nằm trong `Protocol.java`. Muốn đổi cổng thì sửa `TCP_PORT` (cổng UDP luôn là TCP + 1).
+Các giá trị này được khai báo trong `Protocol.java` (chi tiết đổi cổng xem mục **Cấu hình cổng** bên dưới).
 
 ## Yêu cầu
 
 - JDK 11 trở lên.
-- Tailscale đã cài trên hai máy; máy server (may-a) được chia sẻ cho máy client (may-b) như Bài 04.
+- (Tùy chọn) Apache Maven 3.x hoặc IDE hỗ trợ Maven (NetBeans, IntelliJ IDEA).
+- Tailscale đã cài trên hai máy; máy server (`may-a`) được chia sẻ cho máy client (`may-b`) như Bài 04.
+
+## Cấu hình cổng
+
+Các tham số cổng mặc định của Nhóm 03 được khai báo trong [`src/main/java/io/github/galaxyvn/bt03/Protocol.java`](src/main/java/io/github/galaxyvn/bt03/Protocol.java):
+
+```java
+static final int TCP_PORT = 6000 + 10 * 3; // 6030
+static final int UDP_PORT = TCP_PORT + 1;  // 6031
+```
+
+- **Đổi cổng**: sửa giá trị `TCP_PORT` trong `Protocol.java` (`UDP_PORT` mặc định bằng `TCP_PORT + 1`, hoặc có thể gán giá trị riêng), sau đó biên dịch lại cả hai máy server và client để dùng cùng cổng.
+- **Mở cổng trên Firewall (máy server)**: Windows Defender Firewall trên máy server phải cho phép Java nhận kết nối đến cổng **TCP 6030** và **UDP 6031** (hoặc cổng mới sau khi đổi). Nếu dùng `clumsy` để giả lập mất gói, cập nhật lại số cổng tương ứng trong chuỗi Filter.
 
 ## Biên dịch và chạy
 
-NetBeans: mở thư mục `SourceCode` (project Maven), bấm Run.
+Thực hiện tại thư mục gốc của dự án (nơi chứa `pom.xml`).
 
-Không có Maven, chạy trong thư mục `SourceCode`:
+### Cách 1: Dùng `javac` (không cần Maven)
 
-```
+Biên dịch:
+
+```bash
 javac -encoding UTF-8 -d out src/main/java/io/github/galaxyvn/bt03/*.java
+```
+
+Chạy với giao diện chọn vai trò (Server / Client):
+
+```bash
 java -cp out io.github.galaxyvn.bt03.FileTransferApp
 ```
 
-Bỏ qua hộp thoại bằng tham số:
+Hoặc chạy trực tiếp bằng tham số dòng lệnh (bỏ qua hộp thoại):
 
-```
+```bash
 java -cp out io.github.galaxyvn.bt03.FileTransferApp server 100.x.y.z
 java -cp out io.github.galaxyvn.bt03.FileTransferApp client may-a.ten-tailnet.ts.net
 ```
 
-- **Server (may-a)**: nhập IP Tailscale của chính máy (tự điền sẵn). Tệp nhận được lưu trong thư mục `received`.
-- **Client (may-b)**: nhập **tên miền MagicDNS** của server (xem bằng `tailscale status`); ứng dụng từ chối IP gõ trực tiếp theo yêu cầu đề.
+### Cách 2: Dùng Maven hoặc IDE
+
+- **Maven CLI**:
+  ```bash
+  mvn compile
+  java -cp target/classes io.github.galaxyvn.bt03.FileTransferApp
+  ```
+  (Có thể truyền thêm `server <ip-tailscale>` hoặc `client <ten-mien-MagicDNS>` ở cuối lệnh.)
+- **NetBeans / IntelliJ IDEA**: mở thư mục gốc dự án (project Maven chứa `pom.xml`) và bấm **Run**.
+
+### Hướng dẫn kết nối
+
+- **Server (`may-a`)**: nhập IP Tailscale của chính máy (tự điền sẵn trong hộp thoại). Tệp nhận được lưu trong thư mục `received`.
+- **Client (`may-b`)**: nhập **tên miền MagicDNS** của server (xem bằng `tailscale status`); ứng dụng từ chối IP gõ trực tiếp theo yêu cầu đề.
 - Client gửi tệp lên server. Chiều này hợp với chế độ quarantine của node sharing: server chỉ trả lời về đúng IP:cổng của gói nhận được, không tự mở kết nối mới.
-- Windows Defender Firewall trên máy server phải cho phép Java nhận kết nối (TCP 6030, UDP 6031).
 
 ## Các chế độ truyền
 
