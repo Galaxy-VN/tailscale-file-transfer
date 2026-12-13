@@ -23,6 +23,9 @@ import javax.swing.UnsupportedLookAndFeelException;
  */
 public final class FileTransferApp {
 
+    private static final String IP_REJECTED = "Đề yêu cầu kết nối bằng tên miền, không gõ IP.\n"
+            + "Dùng tên MagicDNS của server (xem bằng lệnh: tailscale status).";
+
     private FileTransferApp() {
     }
 
@@ -49,6 +52,11 @@ public final class FileTransferApp {
                 address = (String) choice[1];
             }
             if (!server) {
+                if (Protocol.isIpLiteral(address)) { // tham số dòng lệnh không qua kiểm tra của hộp thoại
+                    JOptionPane.showMessageDialog(null, IP_REJECTED, "BT03", JOptionPane.ERROR_MESSAGE);
+                    server = null;
+                    continue;
+                }
                 new ClientWindow(address).setVisible(true);
                 return;
             }
@@ -103,9 +111,7 @@ public final class FileTransferApp {
             if (value.isEmpty()) {
                 JOptionPane.showMessageDialog(null, "Hãy nhập địa chỉ.", "BT03", JOptionPane.ERROR_MESSAGE);
             } else if (client.isSelected() && Protocol.isIpLiteral(value)) {
-                JOptionPane.showMessageDialog(null, "Đề yêu cầu kết nối bằng tên miền, không gõ IP.\n"
-                        + "Dùng tên MagicDNS của server (xem bằng lệnh: tailscale status).", "BT03",
-                        JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(null, IP_REJECTED, "BT03", JOptionPane.ERROR_MESSAGE);
             } else {
                 return new Object[] {server.isSelected(), value};
             }
